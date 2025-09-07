@@ -1,13 +1,14 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
+
+// Load env vars FIRST - this is the most important fix
 const dotenv = require('dotenv');
+dotenv.config({ path: './.env' }); // Explicitly specify the path
+
 const connectDB = require('./config/database');
 const { scheduleBillReminders, scheduleOverdueAlerts } = require('./utils/reminderScheduler');
 const { verifyEmailConnection } = require('./utils/emailService');
-
-// Load env vars
-dotenv.config();
 
 // Route files
 const authRoutes = require('./routes/auth');
@@ -16,6 +17,12 @@ const chatbotRoutes = require('./routes/chatbot');
 
 // Create Express app
 const app = express();
+
+// Debug: Check if env vars are loaded
+console.log('Environment check:');
+console.log('EMAIL_USER exists:', !!process.env.EMAIL_USER);
+console.log('EMAIL_PASS exists:', !!process.env.EMAIL_PASS);
+console.log('MONGODB_URI exists:', !!process.env.MONGODB_URI);
 
 // Middleware
 app.use(cors({
@@ -31,9 +38,11 @@ app.get('/api/health', (req, res) => {
   res.json({
     success: true,
     message: 'Server is running',
-    timestamp: new Date().toISOString()
+    timestamp: new Date().toISOString(),
+    emailConfigured: !!(process.env.EMAIL_USER && process.env.EMAIL_PASS)
   });
 });
+
 // Mount routers
 app.use('/api/auth', authRoutes);
 app.use('/api/bills', billRoutes);
@@ -49,10 +58,14 @@ const startServer = async () => {
     // Connect to database
     await connectDB();
     
-    // Verify email connection
-    const emailConnected = await verifyEmailConnection();
-    if (!emailConnected) {
-      console.warn('Email service not configured properly. Email reminders will not work.');
+    // Verify email connection only if credentials exist
+    if (process.env.EMAIL_USER && process.env.EMAIL_PASS) {
+      const emailConnected = await verifyEmailConnection();
+      if (!emailConnected) {
+        console.warn('Email service not configured properly. Email reminders will not work.');
+      }
+    } else {
+      console.warn('Email credentials not found. Email reminders disabled.');
     }
     
     // Start reminder schedulers

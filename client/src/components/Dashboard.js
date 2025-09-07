@@ -17,7 +17,7 @@ import {
   Alert,
   Fade
 } from '@mui/material';
-import { Add as AddIcon, Notifications as NotificationsIcon } from '@mui/icons-material';
+import { Add as AddIcon } from '@mui/icons-material'; // Removed unused NotificationsIcon
 import BillList from './BillList';
 import ChatBot from './ChatBot';
 import LoadingSpinner from './LoadingSpinner';
